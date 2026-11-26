@@ -20,7 +20,7 @@ from PyQt6.QtGui import (
     QPolygonF,
 )
 
-from config import ICONS_DIR, IMAGES_DIR, MONO_FONT_FAMILY, PALETTE
+from config import ICONS_DIR, IMAGES_DIR, IS_FROZEN, MONO_FONT_FAMILY, PALETTE, RUNTIME_ICONS_DIR
 
 _FALLBACK_ART_CACHE: dict[tuple[int, int], QPixmap] = {}
 _WORDMARK_CACHE: dict[tuple[int, int], QPixmap] = {}
@@ -585,7 +585,16 @@ def _build_arc_app_icon_pixmap(size: int = 256) -> QPixmap:
 
 
 def ensure_brand_assets() -> None:
-    """Persist crisp SVG/PNG ARC icon assets and theme chevrons."""
+    """Persist crisp SVG/PNG ARC icon assets and writable runtime chevrons."""
+    RUNTIME_ICONS_DIR.mkdir(parents=True, exist_ok=True)
+    chevron_png = RUNTIME_ICONS_DIR / "chevron_down.png"
+    if not chevron_png.exists():
+        chev = draw_icon_pixmap("chevron_down", size=12, color=PALETTE.text_secondary, stroke_width=1.8)
+        chev.save(str(chevron_png))
+
+    if IS_FROZEN:
+        return
+
     ICONS_DIR.mkdir(parents=True, exist_ok=True)
     IMAGES_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -608,8 +617,3 @@ def ensure_brand_assets() -> None:
     if not app_icon_png.exists():
         pm = _build_arc_app_icon_pixmap(size=256)
         pm.save(str(app_icon_png))
-
-    chevron_png = ICONS_DIR / "chevron_down.png"
-    if not chevron_png.exists():
-        chev = draw_icon_pixmap("chevron_down", size=12, color=PALETTE.text_secondary, stroke_width=1.8)
-        chev.save(str(chevron_png))

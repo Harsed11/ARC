@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -10,13 +11,31 @@ APP_NAME = "ARC"
 APP_SUBTITLE = "ALL RESOURCES CONNECTED"
 APP_VERSION = "1.1.0"
 
-BASE_DIR = Path(__file__).resolve().parent
+IS_FROZEN = bool(getattr(sys, "frozen", False))
+_SOURCE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(getattr(sys, "_MEIPASS", _SOURCE_DIR)) if IS_FROZEN else _SOURCE_DIR
 ASSETS_DIR = BASE_DIR / "assets"
 ICONS_DIR = ASSETS_DIR / "icons"
 FONTS_DIR = ASSETS_DIR / "fonts"
 IMAGES_DIR = ASSETS_DIR / "images"
 
-CACHE_DIR = BASE_DIR / "cache"
+
+def _resolve_cache_dir() -> Path:
+    """Return persistent writable cache directory across source and frozen runs."""
+    override = os.environ.get("ARC_DATA_DIR")
+    if override:
+        return Path(override)
+    if IS_FROZEN:
+        portable_cache = Path(sys.executable).resolve().parent / "cache"
+        if (portable_cache / "arc.db").exists():
+            return portable_cache
+        local_app = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local"))
+        return local_app / APP_NAME / "cache"
+    return _SOURCE_DIR / "cache"
+
+
+CACHE_DIR = _resolve_cache_dir()
+RUNTIME_ICONS_DIR = CACHE_DIR / "icons"
 ARTWORK_CACHE_DIR = CACHE_DIR / "artwork"
 WAVEFORM_CACHE_DIR = CACHE_DIR / "waveforms"
 DB_PATH = CACHE_DIR / "arc.db"
@@ -233,16 +252,16 @@ MONO_FONT_FALLBACKS = ("Cascadia Mono", "Consolas", "Courier New")
 
 
 def ensure_directories() -> None:
-    """Create required cache and asset directories if missing."""
-    for directory in (
-        ASSETS_DIR,
-        ICONS_DIR,
-        FONTS_DIR,
-        IMAGES_DIR,
+    """Create required writable cache directories and dev asset folders if missing."""
+    writable_dirs = [
         CACHE_DIR,
+        RUNTIME_ICONS_DIR,
         ARTWORK_CACHE_DIR,
         WAVEFORM_CACHE_DIR,
-    ):
+    ]
+    if not IS_FROZEN:
+        writable_dirs = [ASSETS_DIR, ICONS_DIR, FONTS_DIR, IMAGES_DIR, *writable_dirs]
+    for directory in writable_dirs:
         directory.mkdir(parents=True, exist_ok=True)
 
 

@@ -37,6 +37,7 @@ from config import (
     ARTWORK_CACHE_DIR,
     ICONS_DIR,
     MONO_FONT_FAMILY,
+    RUNTIME_ICONS_DIR,
     ThemePalette,
     UI_FONT_FAMILY,
     WAVEFORM_CACHE_DIR,
@@ -63,8 +64,8 @@ from visualizer.visualizer_widget import VisualizerWidget
 
 
 def _ensure_theme_chevron(theme: ThemePalette) -> str:
-    ICONS_DIR.mkdir(parents=True, exist_ok=True)
-    target = ICONS_DIR / f"chevron_down_{theme.theme_id}.png"
+    RUNTIME_ICONS_DIR.mkdir(parents=True, exist_ok=True)
+    target = RUNTIME_ICONS_DIR / f"chevron_down_{theme.theme_id}.png"
     if not target.exists():
         pm = draw_icon_pixmap("chevron_down", size=12, color=theme.text_secondary, stroke_width=1.8)
         pm.save(str(target))
